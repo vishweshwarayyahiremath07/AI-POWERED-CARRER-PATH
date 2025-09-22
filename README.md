@@ -13,32 +13,85 @@ A comprehensive career guidance platform that helps users discover their ideal c
 
 ### Prerequisites
 
-- Node.js (version 18 or higher) - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- **Node.js** (version 18 or higher) - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- **XAMPP** - Download from [https://www.apachefriends.org/](https://www.apachefriends.org/)
 - npm or yarn package manager
 
-### Installation
+### Quick Setup (Recommended)
 
-1. Clone the repository:
+1. **Clone the repository:**
 ```sh
 git clone https://github.com/vishweshwarayyahiremath07/guide-me-careers.git
-```
-
-2. Navigate to the project directory:
-```sh
 cd guide-me-careers
 ```
 
-3. Install dependencies:
+2. **Start XAMPP:**
+   - Open XAMPP Control Panel
+   - Start **Apache** and **MySQL** services
+   - Open phpMyAdmin (click "Admin" next to MySQL)
+
+3. **Setup Backend:**
+```sh
+# Windows
+setup-backend.bat
+
+# Linux/Mac
+./setup-backend.sh
+```
+
+4. **Setup Frontend (in a new terminal):**
+```sh
+npm install
+npm run dev
+```
+
+### Manual Setup
+
+#### Backend Setup
+
+1. **Navigate to backend directory:**
+```sh
+cd backend
+```
+
+2. **Install dependencies:**
 ```sh
 npm install
 ```
 
-4. Start the development server:
+3. **Configure environment:**
+```sh
+cp env.example .env
+# Edit .env file with your database settings
+```
+
+4. **Initialize database:**
+```sh
+npm run init-db
+```
+
+5. **Start backend server:**
 ```sh
 npm run dev
 ```
 
-The application will be available at `http://localhost:8080`
+#### Frontend Setup
+
+1. **Install dependencies:**
+```sh
+npm install
+```
+
+2. **Start development server:**
+```sh
+npm run dev
+```
+
+### Access Points
+
+- **Frontend:** `http://localhost:8080`
+- **Backend API:** `http://localhost:3001`
+- **phpMyAdmin:** `http://localhost/phpmyadmin`
 
 ## Available Scripts
 
@@ -49,7 +102,8 @@ The application will be available at `http://localhost:8080`
 
 ## Technologies Used
 
-- **Frontend Framework**: React 18 with TypeScript
+### Frontend
+- **Framework**: React 18 with TypeScript
 - **Build Tool**: Vite
 - **Styling**: Tailwind CSS
 - **UI Components**: shadcn/ui (Radix UI primitives)
@@ -58,18 +112,46 @@ The application will be available at `http://localhost:8080`
 - **State Management**: React Context API
 - **Icons**: Lucide React
 
+### Backend
+- **Runtime**: Node.js with Express
+- **Database**: MySQL (via XAMPP)
+- **Authentication**: JWT (JSON Web Tokens)
+- **Password Hashing**: bcryptjs
+- **Email**: Nodemailer (optional)
+- **Validation**: express-validator
+- **CORS**: Enabled for frontend communication
+
+#### ML/Recommender
+- **Algorithm**: Lightweight k-NN over assessment embeddings (pure JavaScript)
+- **Location**: `backend/ml/recommender.js`
+- **Integration**: `backend/routes/assessments.js` enhances recommendations using ML and falls back to rule-based logic if needed
+
+No native dependencies are required; the ML module is implemented in pure JS for compatibility with Windows environments where native bindings may fail.
+
 ## Project Structure
 
 ```
-src/
-├── components/          # Reusable UI components
-│   ├── auth/           # Authentication components
-│   └── ui/             # shadcn/ui components
-├── contexts/           # React contexts for state management
-├── hooks/              # Custom React hooks
-├── lib/                # Utility functions
-├── pages/              # Page components
-└── assets/             # Static assets
+guide-me-careers/
+├── src/                    # Frontend React application
+│   ├── components/         # Reusable UI components
+│   │   ├── auth/          # Authentication components
+│   │   └── ui/            # shadcn/ui components
+│   ├── contexts/          # React contexts for state management
+│   ├── hooks/             # Custom React hooks
+│   ├── lib/               # Utility functions
+│   ├── pages/             # Page components
+│   ├── services/          # API service layer
+│   └── assets/            # Static assets
+├── backend/               # Backend Node.js API
+│   ├── config/           # Database configuration
+│   ├── middleware/       # Express middleware
+│   ├── routes/           # API route handlers
+│   ├── scripts/          # Database initialization scripts
+│   ├── utils/            # Utility functions
+│   └── server.js         # Main server file
+├── setup-backend.bat     # Windows setup script
+├── setup-backend.sh      # Linux/Mac setup script
+└── README.md             # This file
 ```
 
 ## Contributing
