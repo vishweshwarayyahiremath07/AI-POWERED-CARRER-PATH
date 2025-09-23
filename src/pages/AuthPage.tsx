@@ -5,6 +5,7 @@ import SignupForm from '@/components/auth/SignupForm';
 import OTPVerification from '@/components/auth/OTPVerification';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import apiService from '@/services/api';
 
 type AuthStep = 'login' | 'signup' | 'otp-verification';
 
@@ -22,39 +23,35 @@ const AuthPage = () => {
   const { toast } = useToast();
   const { login } = useAuth();
 
-  // Mock API functions - In real app, these would connect to your backend
-  const mockLogin = async (credentials: { email: string; password: string }) => {
+  // Real API functions
+  const handleLogin = async (credentials: { email: string; password: string }) => {
     setIsLoading(true);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // Mock validation
-    if (credentials.email === 'demo@example.com' && credentials.password === 'password') {
-      // Create user object and login
-      const user = {
-        id: '1',
-        username: 'Demo User',
-        email: credentials.email,
-        role: 'student' as const,
-        isVerified: true,
-      };
+    try {
+      const response = await apiService.login(credentials.email, credentials.password);
       
-      login(user);
-      
+      if (response.success) {
+        login(response.data.user, response.data.token);
+        
+        toast({
+          title: "Welcome back!",
+          description: "Successfully logged in to Guide Me Careers",
+        });
+        navigate('/assessment');
+      }
+    } catch (error) {
       toast({
-        title: "Welcome back!",
-        description: "Successfully logged in to CareerCompass",
+        title: "Login Failed",
+        description: error.message || "Invalid email or password",
+        variant: "destructive",
       });
-      navigate('/assessment');
-    } else {
-      throw new Error('Invalid email or password');
+      throw error;
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
-  const mockSignup = async (userData: {
+  const handleSignup = async (userData: {
     username: string;
     email: string;
     password: string;
@@ -62,64 +59,87 @@ const AuthPage = () => {
   }) => {
     setIsLoading(true);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Store user data for OTP verification
-    setUserData({
-      username: userData.username,
-      email: userData.email,
-      phoneNumber: userData.phoneNumber,
-    });
-    
-    toast({
-      title: "Account Created!",
-      description: `Verification code sent to ${userData.phoneNumber ? 'your phone and email' : 'your email'}`,
-    });
-    
-    setCurrentStep('otp-verification');
-    setIsLoading(false);
-  };
-
-  const mockVerifyOTP = async (otp: string) => {
-    setIsLoading(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // Mock OTP validation (accept 123456 for demo)
-    if (otp === '123456') {
-      // Create user object from stored userData and login
-      if (userData) {
-        const user = {
-          id: '2',
+    try {
+      const response = await apiService.register(userData);
+      
+      if (response.success) {
+        // Store user data for OTP verification
+        setUserData({
           username: userData.username,
           email: userData.email,
-          role: 'student' as const,
-          isVerified: true,
-        };
+          phoneNumber: userData.phoneNumber,
+        });
         
-        login(user);
+        toast({
+          title: "Account Created!",
+          description: `Verification code sent to ${userData.phoneNumber ? 'your phone and email' : 'your email'}`,
+        });
+        
+        setCurrentStep('otp-verification');
       }
-      
+    } catch (error) {
       toast({
-        title: "Email Verified!",
-        description: "Your account has been successfully verified. Welcome to CareerCompass!",
+        title: "Registration Failed",
+        description: error.message || "Failed to create account",
+        variant: "destructive",
       });
-      navigate('/assessment');
-    } else {
-      throw new Error('Invalid verification code. Please try again.');
+      throw error;
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
-  const mockResendOTP = async () => {
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
+  const handleVerifyOTP = async (otp: string) => {
+    setIsLoading(true);
     
-    // In a real app, this would trigger sending a new OTP
-    return Promise.resolve();
+    try {
+      if (!userData) {
+        throw new Error('User data not found. Please try registering again.');
+      }
+
+      const response = await apiService.verifyOTP(userData.email, otp);
+      
+      if (response.success) {
+        login(response.data.user, response.data.token);
+        
+        toast({
+          title: "Email Verified!",
+          description: "Your account has been successfully verified. Welcome to Guide Me Careers!",
+        });
+        navigate('/assessment');
+      }
+    } catch (error) {
+      toast({
+        title: "Verification Failed",
+        description: error.message || "Invalid verification code. Please try again.",
+        variant: "destructive",
+      });
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendOTP = async () => {
+    try {
+      if (!userData) {
+        throw new Error('User data not found. Please try registering again.');
+      }
+
+      await apiService.resendOTP(userData.email);
+      
+      toast({
+        title: "Code Sent!",
+        description: "A new verification code has been sent to your email.",
+      });
+    } catch (error) {
+      toast({
+        title: "Resend Failed",
+        description: error.message || "Failed to resend verification code",
+        variant: "destructive",
+      });
+      throw error;
+    }
   };
 
   const handleForgotPassword = () => {
@@ -139,7 +159,7 @@ const AuthPage = () => {
       <div className="w-full max-w-md">
         {currentStep === 'login' && (
           <LoginForm
-            onLogin={mockLogin}
+            onLogin={handleLogin}
             onSwitchToSignup={() => setCurrentStep('signup')}
             onForgotPassword={handleForgotPassword}
             isLoading={isLoading}
@@ -148,7 +168,7 @@ const AuthPage = () => {
 
         {currentStep === 'signup' && (
           <SignupForm
-            onSignup={mockSignup}
+            onSignup={handleSignup}
             onSwitchToLogin={() => setCurrentStep('login')}
             isLoading={isLoading}
           />
@@ -158,28 +178,29 @@ const AuthPage = () => {
           <OTPVerification
             email={userData.email}
             phoneNumber={userData.phoneNumber}
-            onVerify={mockVerifyOTP}
-            onResendOTP={mockResendOTP}
+            onVerify={handleVerifyOTP}
+            onResendOTP={handleResendOTP}
             onBack={handleBackToSignup}
             isLoading={isLoading}
           />
         )}
 
-        {/* Demo Credentials Helper */}
+        {/* Development Helper */}
         {currentStep === 'login' && (
           <div className="mt-6 p-4 glass-panel rounded-lg text-center">
-            <p className="text-sm text-muted-foreground mb-2">Demo Credentials:</p>
-            <p className="text-sm font-mono">
-              Email: demo@example.com<br />
-              Password: password
+            <p className="text-sm text-muted-foreground mb-2">Backend Integration:</p>
+            <p className="text-sm">
+              Make sure the backend server is running on port 3001
             </p>
           </div>
         )}
 
         {currentStep === 'otp-verification' && (
           <div className="mt-6 p-4 glass-panel rounded-lg text-center">
-            <p className="text-sm text-muted-foreground mb-2">Demo OTP Code:</p>
-            <p className="text-sm font-mono text-primary">123456</p>
+            <p className="text-sm text-muted-foreground mb-2">Development Mode:</p>
+            <p className="text-sm">
+              Check the backend console for the OTP code
+            </p>
           </div>
         )}
       </div>
