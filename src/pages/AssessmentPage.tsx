@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowRight, ArrowLeft, Brain, Target, Star, BookOpen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import api from '@/services/api.js';
 
 interface Question {
   id: string;
@@ -32,8 +33,8 @@ const AssessmentPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   
-  // Mock assessment questions
-  const questions: Question[] = [
+  // Default mock assessment questions (fallback)
+  const fallbackQuestions: Question[] = [
     {
       id: '1',
       category: 'interest',
@@ -108,6 +109,61 @@ const AssessmentPage = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [questions, setQuestions] = useState<Question[]>(fallbackQuestions);
+
+  // Load questions from backend, fallback to defaults if request fails
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await api.getQuestions();
+        if (res?.success && Array.isArray(res.data?.questions)) {
+          const mapped: Question[] = res.data.questions.map((q: any, idx: number) => {
+            const base = {
+              id: String(q.id ?? idx + 1),
+              category: ((): 'interest' | 'subject' | 'strength' => {
+                const c = String(q.category || '').toLowerCase();
+                if (c.includes('interest') || c.includes('openness')) return 'interest';
+                if (c.includes('subject')) return 'subject';
+                return 'strength';
+              })(),
+              type: ((): 'single' | 'multi' | 'rating' => {
+                switch (q.question_type) {
+                  case 'multiple_choice': return 'single';
+                  case 'rating': return 'rating';
+                  default: return 'single';
+                }
+              })(),
+              question: q.question_text,
+              options: [] as any[]
+            } as Question;
+
+            // Options mapping
+            try {
+              const opts = typeof q.options === 'string' ? JSON.parse(q.options) : q.options;
+              if (Array.isArray(opts)) {
+                base.options = opts.map((opt: string, i: number) => ({ id: `${q.id}-${i}`, label: opt, value: String(opt) }));
+              } else if (opts && typeof opts === 'object' && 'min' in opts && 'max' in opts) {
+                const min = Number(opts.min) || 1; const max = Number(opts.max) || 5;
+                const labels: string[] = Array.isArray((opts as any).labels) ? (opts as any).labels : [];
+                base.options = Array.from({ length: max - min + 1 }).map((_, i) => {
+                  const val = String(min + i);
+                  const label = labels[i] || val;
+                  return { id: `${q.id}-${val}`, label, value: val };
+                });
+              }
+            } catch {
+              // ignore parse errors, leave default
+            }
+            return base;
+          });
+          if (mapped.length > 0) setQuestions(mapped);
+        }
+      } catch (e) {
+        // Fallback silently
+      }
+    };
+    load();
+  }, []);
 
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
@@ -178,17 +234,33 @@ const AssessmentPage = () => {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    toast({
-      title: "Assessment Complete!",
-      description: "Analyzing your responses to generate personalized career recommendations...",
-    });
-    
-    // Navigate to results page
-    navigate('/results');
+    try {
+      // 1) Start assessment
+      const start = await api.startAssessment();
+      const assessmentId = start?.data?.assessmentId;
+
+      // 2) Submit each response
+      for (const ans of answers) {
+        const qId = parseInt(ans.questionId, 10);
+        if (!Number.isFinite(qId)) continue;
+        const responseValue = ans.rating != null ? String(ans.rating) : (ans.selectedOptions[0] || '');
+        await api.submitResponse(assessmentId, qId, responseValue, { selected: ans.selectedOptions });
+      }
+
+      // 3) Complete assessment
+      await api.completeAssessment(assessmentId);
+
+      toast({
+        title: 'Assessment Complete!',
+        description: 'Generating your personalized career recommendations...',
+      });
+
+      // 4) Navigate to results with assessment id
+      navigate(`/results?assessmentId=${assessmentId}`);
+    } catch (e: any) {
+      toast({ title: 'Submission failed', description: e?.message || 'Please try again.' });
+      setIsSubmitting(false);
+    }
   };
 
   const IconComponent = categoryIcons[currentQuestion.category];

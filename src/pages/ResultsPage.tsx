@@ -17,8 +17,9 @@ import {
   RefreshCw,
   Target
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import api from '@/services/api.js';
 
 interface CareerRecommendation {
   id: string;
@@ -37,6 +38,7 @@ interface CareerRecommendation {
 
 const ResultsPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [recommendations, setRecommendations] = useState<CareerRecommendation[]>([]);
@@ -98,20 +100,132 @@ const ResultsPage = () => {
       areasToImprove: ['Technical skills', 'Data analysis', 'Performance measurement'],
       icon: '📱',
       color: 'text-warning'
+    },
+    {
+      id: '5',
+      title: 'Product Manager',
+      description: 'Lead cross-functional teams to build products from concept to launch, aligning user needs and business goals.',
+      fitScore: 4.1,
+      salaryRange: '$85,000 - $160,000',
+      growthRate: '+12%',
+      demandLevel: 'High',
+      requiredSkills: ['Roadmapping', 'User Research', 'Analytics', 'Prioritization', 'Communication'],
+      strengthsMatch: ['Leadership potential', 'User empathy', 'Strategic thinking'],
+      areasToImprove: ['Technical depth', 'Experimentation design', 'Stakeholder management'],
+      icon: '📦',
+      color: 'text-accent'
+    },
+    {
+      id: '6',
+      title: 'Cybersecurity Analyst',
+      description: 'Protect systems and networks by monitoring threats, responding to incidents, and enforcing security best practices.',
+      fitScore: 4.3,
+      salaryRange: '$80,000 - $140,000',
+      growthRate: '+31%',
+      demandLevel: 'High',
+      requiredSkills: ['Network Security', 'SIEM', 'Threat Analysis', 'Scripting', 'Compliance'],
+      strengthsMatch: ['Attention to detail', 'Risk awareness', 'Analytical mindset'],
+      areasToImprove: ['Cloud security', 'Incident response playbooks', 'Automation'],
+      icon: '🛡️',
+      color: 'text-success'
+    },
+    {
+      id: '7',
+      title: 'Cloud Engineer',
+      description: 'Design and maintain scalable cloud infrastructure, optimizing cost, performance, and reliability.',
+      fitScore: 4.0,
+      salaryRange: '$90,000 - $170,000',
+      growthRate: '+24%',
+      demandLevel: 'High',
+      requiredSkills: ['AWS/Azure/GCP', 'IaC (Terraform)', 'Containers', 'CI/CD', 'Networking'],
+      strengthsMatch: ['Systems thinking', 'Automation focus', 'Problem solving'],
+      areasToImprove: ['Cost governance', 'Observability', 'Security hardening'],
+      icon: '☁️',
+      color: 'text-primary'
+    },
+    {
+      id: '8',
+      title: 'Mechanical Engineer',
+      description: 'Design, test, and improve mechanical devices and systems across manufacturing and product development.',
+      fitScore: 3.8,
+      salaryRange: '$65,000 - $120,000',
+      growthRate: '+8%',
+      demandLevel: 'Medium',
+      requiredSkills: ['CAD', 'Materials', 'Thermodynamics', 'FEA', 'Manufacturing'],
+      strengthsMatch: ['Hands-on building', 'Analytical skills', 'Precision'],
+      areasToImprove: ['Rapid prototyping', 'Supplier management', 'Sustainability'],
+      icon: '⚙️',
+      color: 'text-warning'
+    },
+    {
+      id: '9',
+      title: 'Financial Analyst',
+      description: 'Evaluate financial data to support budgeting, forecasting, and investment decisions.',
+      fitScore: 3.9,
+      salaryRange: '$60,000 - $110,000',
+      growthRate: '+7%',
+      demandLevel: 'Medium',
+      requiredSkills: ['Excel/Sheets', 'Financial Modeling', 'Accounting', 'SQL', 'Visualization'],
+      strengthsMatch: ['Quantitative skills', 'Attention to detail', 'Communication'],
+      areasToImprove: ['Domain knowledge', 'Scenario analysis', 'Storytelling with data'],
+      icon: '💹',
+      color: 'text-accent'
+    },
+    {
+      id: '10',
+      title: 'Nurse Practitioner',
+      description: 'Provide advanced patient care, diagnose conditions, and prescribe treatments in clinical settings.',
+      fitScore: 4.4,
+      salaryRange: '$95,000 - $150,000',
+      growthRate: '+38%',
+      demandLevel: 'High',
+      requiredSkills: ['Clinical Care', 'Diagnostics', 'Patient Education', 'EMR', 'Collaboration'],
+      strengthsMatch: ['Empathy', 'Calm under pressure', 'Teamwork'],
+      areasToImprove: ['Specialization', 'Research literacy', 'Practice management'],
+      icon: '🩺',
+      color: 'text-success'
     }
   ];
 
   useEffect(() => {
-    // Simulate loading recommendations
     const loadRecommendations = async () => {
       setIsLoading(true);
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      setRecommendations(mockRecommendations);
-      setIsLoading(false);
+      try {
+        const params = new URLSearchParams(location.search);
+        const assessmentId = params.get('assessmentId');
+        if (assessmentId) {
+          const res = await api.getAssessmentResults(assessmentId);
+          if (res?.success && Array.isArray(res.data?.recommendations)) {
+            const mapped: CareerRecommendation[] = res.data.recommendations.map((r: any, i: number) => ({
+              id: String(i + 1),
+              title: r.title,
+              description: r.description,
+              fitScore: Math.max(1, Math.min(5, Math.round((r.matchPercentage || 75) / 20))),
+              salaryRange: r.salary,
+              growthRate: r.outlook || '+10%',
+              demandLevel: 'High',
+              requiredSkills: r.skills || [],
+              strengthsMatch: r.skills?.slice(0, 3) || [],
+              areasToImprove: ['Experience', 'Certifications', 'Projects'],
+              icon: '💼',
+              color: 'text-primary'
+            }));
+            setRecommendations(mapped);
+            setIsLoading(false);
+            return;
+          }
+        }
+        // fallback to mock
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        setRecommendations(mockRecommendations);
+      } catch (e) {
+        setRecommendations(mockRecommendations);
+      } finally {
+        setIsLoading(false);
+      }
     };
-
     loadRecommendations();
-  }, []);
+  }, [location.search]);
 
   const renderStars = (score: number) => {
     const fullStars = Math.floor(score);
@@ -146,11 +260,69 @@ const ResultsPage = () => {
     navigate('/assessment');
   };
 
-  const handleExportResults = () => {
-    toast({
-      title: "Results Exported",
-      description: "Your career recommendations have been saved as a PDF",
-    });
+  const handleExportResults = async () => {
+    const container = document.getElementById('results-print-area') as HTMLElement | null;
+    if (!container) {
+      toast({ title: 'Export Failed', description: 'Could not find results to export.' });
+      return;
+    }
+
+    try {
+      const ensureScript = (src: string) => new Promise<void>((resolve, reject) => {
+        const existing = Array.from(document.querySelectorAll(`script[src="${src}"]`))[0] as HTMLScriptElement | undefined;
+        if (existing) { existing.onload = () => resolve(); resolve(); return; }
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error(`Failed to load ${src}`));
+        document.body.appendChild(script);
+      });
+
+      // Load libraries if not already present on window
+      if (!(window as any).html2canvas) {
+        await ensureScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+      }
+      if (!((window as any).jspdf && (window as any).jspdf.jsPDF)) {
+        await ensureScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+      }
+
+      const html2canvas = (window as any).html2canvas as (element: HTMLElement, opts?: any) => Promise<HTMLCanvasElement>;
+      const { jsPDF } = (window as any).jspdf;
+
+      const canvas = await html2canvas(container, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#111315'
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pageWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+      heightLeft -= pageHeight;
+
+      while (heightLeft > 0) {
+        pdf.addPage();
+        position = position - pageHeight;
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save('career-results.pdf');
+      toast({ title: 'Exported', description: 'Your PDF was downloaded.' });
+    } catch (err) {
+      toast({ title: 'Export Failed', description: 'Please try again or check console.' });
+      // eslint-disable-next-line no-console
+      console.error('PDF export error', err);
+    }
   };
 
   if (isLoading) {
@@ -187,7 +359,7 @@ const ResultsPage = () => {
 
   return (
     <div className="min-h-screen hero-background py-8">
-      <div className="container mx-auto px-4 max-w-6xl">
+      <div id="results-print-area" className="container mx-auto px-4 max-w-6xl">
         {/* Header */}
         <div className="text-center mb-8">
           <Badge className="bg-success/10 text-success border-success/20 mb-4">
@@ -203,7 +375,7 @@ const ResultsPage = () => {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12 no-print">
           <Button onClick={handleExportResults} className="btn-glass">
             <Download className="mr-2 h-4 w-4" />
             Export Results
@@ -325,7 +497,18 @@ const ResultsPage = () => {
                 </Tabs>
 
                 <div className="mt-6 pt-6 border-t border-glass-border">
-                  <Button className="btn-primary w-full md:w-auto">
+                  <Button
+                    className="btn-primary w-full md:w-auto"
+                    onClick={() => {
+                      // Build a slug from the career title to match `CareersPage` / `CareerDetailPage` ids
+                      const slug = String(career.title)
+                        .toLowerCase()
+                        .replace(/[^a-z0-9\s-]/g, '')
+                        .trim()
+                        .replace(/\s+/g, '-');
+                      navigate(`/careers/${slug}`);
+                    }}
+                  >
                     <span>Explore {career.title} Path</span>
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>

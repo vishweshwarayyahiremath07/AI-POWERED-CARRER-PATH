@@ -96,11 +96,26 @@ const initDatabase = async () => {
       )
     `);
 
+    // Create ML training examples table (for collecting real user feedback)
+    await pool.execute(`
+      CREATE TABLE IF NOT EXISTS ${DB_NAME}.ml_training_examples (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        user_id INT NOT NULL,
+        assessment_id INT NOT NULL,
+        feature_vector JSON NOT NULL,
+        true_category VARCHAR(50) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES ${DB_NAME}.users(id) ON DELETE CASCADE,
+        FOREIGN KEY (assessment_id) REFERENCES ${DB_NAME}.assessments(id) ON DELETE CASCADE,
+        INDEX idx_category (true_category)
+      )
+    `);
+
     // Insert sample assessment questions
     await insertSampleQuestions();
 
     console.log('✅ Database initialized successfully!');
-    console.log('📊 Tables created: users, assessments, assessment_questions, assessment_responses, career_recommendations');
+    console.log('📊 Tables created: users, assessments, assessment_questions, assessment_responses, career_recommendations, ml_training_examples');
     
   } catch (error) {
     console.error('❌ Database initialization failed:', error);
@@ -158,6 +173,189 @@ const insertSampleQuestions = async () => {
       question_type: "rating",
       category: "communication",
       options: JSON.stringify({ min: 1, max: 5, labels: ["Very uncomfortable", "Very comfortable"] })
+    },
+    // Personality-focused questions (10)
+    {
+      question_text: "I enjoy meeting new people and feel energized in social settings.",
+      question_type: "multiple_choice",
+      category: "personality_extroversion",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I keep my tasks well organized and follow schedules reliably.",
+      question_type: "multiple_choice",
+      category: "personality_conscientiousness",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I am curious and enjoy exploring new ideas and experiences.",
+      question_type: "multiple_choice",
+      category: "personality_openness",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I am cooperative and enjoy helping others succeed.",
+      question_type: "multiple_choice",
+      category: "personality_agreeableness",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I remain calm and resilient under pressure.",
+      question_type: "multiple_choice",
+      category: "personality_emotional_stability",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I naturally take charge and am comfortable leading a team.",
+      question_type: "multiple_choice",
+      category: "personality_leadership",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I prefer working collaboratively rather than alone.",
+      question_type: "multiple_choice",
+      category: "personality_teamwork",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I often generate original ideas and think outside the box.",
+      question_type: "multiple_choice",
+      category: "personality_creativity",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I keep going on tasks even when they are difficult or tedious.",
+      question_type: "multiple_choice",
+      category: "personality_persistence",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    {
+      question_text: "I am comfortable taking calculated risks to achieve big goals.",
+      question_type: "multiple_choice",
+      category: "personality_risk_tolerance",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"])
+    },
+    // Additional personality questions (+10)
+    {
+      question_text: "I stay composed and think clearly during stressful situations.",
+      question_type: "multiple_choice",
+      category: "personality_stress_tolerance",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I adapt quickly when plans or priorities change.",
+      question_type: "multiple_choice",
+      category: "personality_adaptability",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I easily understand how others feel and respond with empathy.",
+      question_type: "multiple_choice",
+      category: "personality_empathy",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I make decisions confidently, even with limited information.",
+      question_type: "multiple_choice",
+      category: "personality_decision_making",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I pay attention to small details and maintain high accuracy.",
+      question_type: "multiple_choice",
+      category: "personality_detail_orientation",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I actively seek feedback and enjoy learning new skills.",
+      question_type: "multiple_choice",
+      category: "personality_learning_orientation",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I prefer having autonomy and taking ownership of my work.",
+      question_type: "multiple_choice",
+      category: "personality_autonomy",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I value honesty and do the right thing even when it’s hard.",
+      question_type: "multiple_choice",
+      category: "personality_integrity",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I can remain patient and persistent when results take time.",
+      question_type: "multiple_choice",
+      category: "personality_patience",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I set ambitious goals and am motivated to achieve them.",
+      question_type: "multiple_choice",
+      category: "personality_ambition",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    // Further personality items (+10)
+    {
+      question_text: "I plan ahead and create clear steps before starting work.",
+      question_type: "multiple_choice",
+      category: "personality_planning",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I bounce back quickly after setbacks or mistakes.",
+      question_type: "multiple_choice",
+      category: "personality_resilience",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I communicate ideas clearly and tailor my message to the audience.",
+      question_type: "multiple_choice",
+      category: "personality_communication_style",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I prefer quiet, focused work over frequent social interaction.",
+      question_type: "multiple_choice",
+      category: "personality_introversion",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I like breaking problems down logically and using data to decide.",
+      question_type: "multiple_choice",
+      category: "personality_analytical_thinking",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I constantly look for better ways to do things and innovate.",
+      question_type: "multiple_choice",
+      category: "personality_innovation_drive",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "Helping others and serving customers is personally rewarding to me.",
+      question_type: "multiple_choice",
+      category: "personality_service_orientation",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I naturally focus on the big picture more than small details.",
+      question_type: "multiple_choice",
+      category: "personality_big_picture",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I manage my time well and meet deadlines consistently.",
+      question_type: "multiple_choice",
+      category: "personality_time_management",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
+    },
+    {
+      question_text: "I take initiative without waiting to be told what to do.",
+      question_type: "multiple_choice",
+      category: "personality_proactivity",
+      options: JSON.stringify(["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]) 
     }
   ];
 
