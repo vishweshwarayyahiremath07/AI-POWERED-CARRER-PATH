@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -574,6 +574,32 @@ const CareerDetailPage = () => {
     return lookupKey ? CAREER_DATA[lookupKey] : undefined;
   }, [id]);
 
+  const [marketSalary, setMarketSalary] = useState<string | null>(null);
+  const [salaryLoading, setSalaryLoading] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      if (!career?.title) return;
+      setSalaryLoading(true);
+      try {
+        const base = encodeURIComponent(career.title);
+        const res = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'}/api/job-salary?title=${base}&location=India`);
+        const j = await res.json();
+        if (j?.success && j.salaryRangeINR) {
+          setMarketSalary(j.salaryRangeINR);
+        } else if (j?.success && j.salaryRange) {
+          setMarketSalary(j.salaryRange);
+        } else {
+          setMarketSalary(null);
+        }
+      } catch (e) {
+        setMarketSalary(null);
+      } finally {
+        setSalaryLoading(false);
+      }
+    })();
+  }, [career?.title]);
+
   if (!career) {
     return (
       <div className="container mx-auto px-4 py-16">
@@ -604,6 +630,19 @@ const CareerDetailPage = () => {
                   <Badge variant="secondary">{career.category}</Badge>
                 </div>
                 <CardDescription className="text-base">{career.summary}</CardDescription>
+                {/* Present market salary (fetched live) */}
+                <div className="mt-3">
+                  <div className="text-sm font-medium">Present market salary</div>
+                  <div className="text-muted-foreground">
+                    {salaryLoading ? (
+                      <span>Loading...</span>
+                    ) : marketSalary ? (
+                      <span>{marketSalary}</span>
+                    ) : (
+                      <span>Not available</span>
+                    )}
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">

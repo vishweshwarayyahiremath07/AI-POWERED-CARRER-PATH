@@ -105,6 +105,68 @@ app.get('/api/salary', async (req, res) => {
   }
 });
 
+// In-memory cache for job salary lookups
+const jobSalaryCache = new Map(); // key -> { expires: number, data }
+
+// GET /api/job-salary?title=Software+Engineer&location=India
+app.get('/api/job-salary', async (req, res) => {
+  try {
+    const title = String(req.query.title || '').trim();
+    const location = String(req.query.location || 'India').trim();
+    if (!title) return res.status(400).json({ success: false, message: 'title required' });
+
+    const key = `${title.toLowerCase()}::${location.toLowerCase()}`;
+    const cached = jobSalaryCache.get(key);
+    if (cached && cached.expires > Date.now()) {
+      return res.json({ success: true, ...cached.data, cached: true });
+    }
+
+    // Use Adzuna if configured
+    const appId = process.env.ADZUNA_APP_ID;
+    const appKey = process.env.ADZUNA_APP_KEY;
+
+    if (appId && appKey) {
+      // Adzuna expects a country code; use 'in' for India by default
+      const country = /india|in/i.test(location) ? 'in' : 'in';
+      const apiUrl = `https://api.adzuna.com/v1/api/jobs/${country}/search/1?app_id=${encodeURIComponent(appId)}&app_key=${encodeURIComponent(appKey)}&what=${encodeURIComponent(title)}&where=${encodeURIComponent(location)}&results_per_page=5`;
+      try {
+        const r = await fetch(apiUrl);
+        const j = await r.json();
+        const results = Array.isArray(j.results) ? j.results : [];
+        const salaries = results.map(r => ({ min: Number(r.salary_min) || null, max: Number(r.salary_max) || null })).filter(s => s.min || s.max);
+        if (salaries.length > 0) {
+          // compute median min and median max
+          const mins = salaries.map(s => s.min || 0).sort((a,b)=>a-b);
+          const maxs = salaries.map(s => s.max || 0).sort((a,b)=>a-b);
+          const median = (arr) => arr[Math.floor(arr.length/2)];
+          const medianMin = median(mins);
+          const medianMax = median(maxs);
+
+          // Convert to INR using exchangerate.host
+          const rateResp = await fetch(`https://api.exchangerate.host/latest?base=USD&symbols=INR`);
+          const rateJson = await rateResp.json();
+          const rate = rateJson?.rates?.INR || 82.5;
+
+          const formatINR = (amt) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Math.round(amt * rate));
+
+          const salaryRangeINR = `${formatINR(medianMin)} - ${formatINR(medianMax)}`;
+          const data = { source: 'adzuna', salaryRangeINR, minUSD: medianMin, maxUSD: medianMax, exchangeRate: rate };
+          jobSalaryCache.set(key, { expires: Date.now() + (60 * 60 * 1000), data }); // 1 hour cache
+          return res.json({ success: true, ...data });
+        }
+      } catch (e) {
+        console.warn('Adzuna lookup failed', e?.message || e);
+      }
+    }
+
+    // Fallback: no provider or failed lookup
+    return res.json({ success: false, message: 'Salary data not available from provider. Configure ADZUNA_APP_ID/KEY to enable live lookups.' });
+  } catch (err) {
+    console.error('Job salary endpoint error:', err);
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
 // 404 handler
 app.use('*', (req, res) => {
   res.status(404).json({
