@@ -108,6 +108,30 @@ app.get('/api/salary', async (req, res) => {
 // In-memory cache for job salary lookups
 const jobSalaryCache = new Map(); // key -> { expires: number, data }
 
+// Simple in-memory cache for exchange rates to avoid frequent external calls
+const rateCache = {
+  value: null,
+  expires: 0
+};
+
+async function getExchangeRate(from = 'USD', to = 'INR') {
+  const now = Date.now();
+  if (rateCache.value && rateCache.expires > now) return rateCache.value;
+  try {
+    const r = await fetch(`https://api.exchangerate.host/latest?base=${encodeURIComponent(from)}&symbols=${encodeURIComponent(to)}`);
+    const j = await r.json();
+    const rate = j?.rates?.[String(to)];
+    if (rate && typeof rate === 'number') {
+      rateCache.value = rate;
+      rateCache.expires = now + (60 * 60 * 1000); // cache 1 hour
+      return rate;
+    }
+  } catch (e) {
+    console.warn('Failed to fetch exchange rate:', e?.message || e);
+  }
+  return 82.5; // fallback
+}
+
 // GET /api/job-salary?title=Software+Engineer&location=India
 app.get('/api/job-salary', async (req, res) => {
   try {
@@ -142,10 +166,8 @@ app.get('/api/job-salary', async (req, res) => {
           const medianMin = median(mins);
           const medianMax = median(maxs);
 
-          // Convert to INR using exchangerate.host
-          const rateResp = await fetch(`https://api.exchangerate.host/latest?base=USD&symbols=INR`);
-          const rateJson = await rateResp.json();
-          const rate = rateJson?.rates?.INR || 82.5;
+          // Convert to INR using cached exchange rate
+          const rate = await getExchangeRate('USD', 'INR');
 
           const formatINR = (amt) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Math.round(amt * rate));
 
