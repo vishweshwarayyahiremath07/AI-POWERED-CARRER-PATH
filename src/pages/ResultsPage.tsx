@@ -20,6 +20,7 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import api from '@/services/api.js';
+import { formatSalaryRangeToINR } from '@/lib/currency';
 
 interface CareerRecommendation {
   id: string;
@@ -426,7 +427,7 @@ const ResultsPage = () => {
                       <div className="glass-panel p-4 text-center">
                         <DollarSign className="h-8 w-8 text-success mx-auto mb-2" />
                         <h4 className="font-semibold mb-1">Salary Range</h4>
-                        <p className="text-muted-foreground">{career.salaryRange}</p>
+                        <p className="text-muted-foreground">{formatSalaryRangeToINR(career.salaryRange)}</p>
                       </div>
                       <div className="glass-panel p-4 text-center">
                         <TrendingUp className="h-8 w-8 text-primary mx-auto mb-2" />
