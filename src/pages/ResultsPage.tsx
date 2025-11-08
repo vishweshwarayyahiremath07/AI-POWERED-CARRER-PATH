@@ -212,6 +212,22 @@ const ResultsPage = () => {
               color: 'text-primary'
             }));
             setRecommendations(mapped);
+            // Fetch real-time INR salaries for mapped recommendations where applicable
+            mapped.forEach(async (rec, idx) => {
+              try {
+                const resp = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'}/api/salary?baseSalary=${encodeURIComponent(rec.salaryRange)}&from=USD&to=INR`);
+                const j = await resp.json();
+                if (j?.success && j.salaryRangeINR) {
+                  setRecommendations(prev => {
+                    const copy = [...prev];
+                    copy[idx] = { ...copy[idx], salaryRange: j.salaryRangeINR };
+                    return copy;
+                  });
+                }
+              } catch (e) {
+                // ignore conversion failure
+              }
+            });
             setIsLoading(false);
             return;
           }

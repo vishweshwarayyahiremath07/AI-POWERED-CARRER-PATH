@@ -61,6 +61,50 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/assessments', assessmentRoutes);
 
+// Salary conversion endpoint: converts a provided salary range to INR using live exchange rates
+app.get('/api/salary', async (req, res) => {
+  try {
+    const { baseSalary = '', from = 'USD', to = 'INR' } = req.query;
+    const salaryStr = String(baseSalary || '').trim();
+
+    if (!salaryStr) {
+      return res.json({ success: false, message: 'baseSalary query param required' });
+    }
+
+    // Parse numeric parts from range
+    const parts = salaryStr.split(/[-–—]|to/i).map(p => p.trim()).filter(Boolean);
+    const nums = parts.map(p => Number(p.replace(/[^0-9.]/g, ''))).filter(n => Number.isFinite(n));
+    if (nums.length === 0) {
+      return res.json({ success: false, message: 'No numeric salary found' });
+    }
+
+    // Fetch exchange rate from exchangerate.host
+    const apiUrl = `https://api.exchangerate.host/latest?base=${encodeURIComponent(String(from))}&symbols=${encodeURIComponent(String(to))}`;
+    let rate = null;
+    try {
+      const r = await fetch(apiUrl);
+      const j = await r.json();
+      rate = j?.rates?.[String(to)];
+    } catch (e) {
+      console.warn('Exchange rate fetch failed, falling back to default');
+    }
+
+    // Use fallback rate if fetch failed
+    if (!rate || typeof rate !== 'number') rate = 82.5;
+
+    const converted = nums.map(n => Math.round(n * rate));
+
+    const formatINR = (amt) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amt);
+
+    const resultRange = converted.length === 1 ? formatINR(converted[0]) : `${formatINR(converted[0])} - ${formatINR(converted[1])}`;
+
+    return res.json({ success: true, salaryRangeINR: resultRange, exchangeRate: rate, from, to });
+  } catch (err) {
+    console.error('Salary endpoint error:', err);
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
 // 404 handler
 app.use('*', (req, res) => {
   res.status(404).json({
