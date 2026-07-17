@@ -11,9 +11,10 @@ const dbConfig = {
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  acquireTimeout: 60000,
-  timeout: 60000,
-  reconnect: true
+  // Removed invalid options that produce warnings in mysql2:
+  // - acquireTimeout, timeout, reconnect
+  // If you need timeouts, use `connectTimeout` or manage retries externally.
+  // reconnect behavior should be implemented with a connection pool and retry logic.
 };
 
 // Create connection pool

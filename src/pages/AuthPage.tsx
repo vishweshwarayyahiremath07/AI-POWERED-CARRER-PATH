@@ -155,8 +155,19 @@ const AuthPage = () => {
   };
 
   return (
-    <div className="min-h-screen hero-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden"
+      style={{
+        background: 'linear-gradient(135deg, hsla(252, 60%, 95%, 0.5) 0%, hsla(0, 0%, 100%, 1) 50%, hsla(0, 100%, 93%, 0.4) 100%)'
+      }}
+    >
+      {/* Decorative blobs */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="deco-blob w-[400px] h-[400px] bg-[#6C5CE7]/8 -top-40 -right-40 animate-breathe" />
+        <div className="deco-blob w-[300px] h-[300px] bg-[#FF6B6B]/6 -bottom-32 -left-32 animate-breathe animation-delay-2000" />
+        <div className="deco-blob w-[250px] h-[250px] bg-[#00B894]/5 top-1/3 left-1/4 animate-breathe animation-delay-4000" />
+      </div>
+
+      <div className="w-full max-w-md relative z-10">
         {currentStep === 'login' && (
           <LoginForm
             onLogin={handleLogin}
@@ -187,18 +198,18 @@ const AuthPage = () => {
 
         {/* Development Helper */}
         {currentStep === 'login' && (
-          <div className="mt-6 p-4 glass-panel rounded-lg text-center">
-            <p className="text-sm text-muted-foreground mb-2">Backend Integration:</p>
-            <p className="text-sm">
+          <div className="mt-6 p-4 bg-white/60 backdrop-blur-sm border border-gray-200/50 rounded-xl text-center">
+            <p className="text-sm text-gray-400 mb-1">Backend Integration:</p>
+            <p className="text-sm text-gray-500">
               Make sure the backend server is running on port 3001
             </p>
           </div>
         )}
 
         {currentStep === 'otp-verification' && (
-          <div className="mt-6 p-4 glass-panel rounded-lg text-center">
-            <p className="text-sm text-muted-foreground mb-2">Development Mode:</p>
-            <p className="text-sm">
+          <div className="mt-6 p-4 bg-white/60 backdrop-blur-sm border border-gray-200/50 rounded-xl text-center">
+            <p className="text-sm text-gray-400 mb-1">Development Mode:</p>
+            <p className="text-sm text-gray-500">
               Check the backend console for the OTP code
             </p>
           </div>

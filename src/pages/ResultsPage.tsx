@@ -20,7 +20,7 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import api from '@/services/api.js';
-import { formatSalaryRangeToINR } from '@/lib/currency';
+import { dollarToRupee } from '@/lib/currencySymbol';
 
 interface CareerRecommendation {
   id: string;
@@ -28,6 +28,9 @@ interface CareerRecommendation {
   description: string;
   fitScore: number;
   salaryRange: string;
+  // keep raw USD and converted INR when available
+  salaryRangeUSD?: string;
+  salaryRangeINR?: string;
   growthRate: string;
   demandLevel: 'High' | 'Medium' | 'Low';
   requiredSkills: string[];
@@ -203,6 +206,7 @@ const ResultsPage = () => {
               description: r.description,
               fitScore: Math.max(1, Math.min(5, Math.round((r.matchPercentage || 75) / 20))),
               salaryRange: r.salary,
+              salaryRangeUSD: r.salary,
               growthRate: r.outlook || '+10%',
               demandLevel: 'High',
               requiredSkills: r.skills || [],
@@ -212,22 +216,6 @@ const ResultsPage = () => {
               color: 'text-primary'
             }));
             setRecommendations(mapped);
-            // Fetch real-time INR salaries for mapped recommendations where applicable
-            mapped.forEach(async (rec, idx) => {
-              try {
-                const resp = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'}/api/salary?baseSalary=${encodeURIComponent(rec.salaryRange)}&from=USD&to=INR`);
-                const j = await resp.json();
-                if (j?.success && j.salaryRangeINR) {
-                  setRecommendations(prev => {
-                    const copy = [...prev];
-                    copy[idx] = { ...copy[idx], salaryRange: j.salaryRangeINR };
-                    return copy;
-                  });
-                }
-              } catch (e) {
-                // ignore conversion failure
-              }
-            });
             setIsLoading(false);
             return;
           }
@@ -251,25 +239,25 @@ const ResultsPage = () => {
     return (
       <div className="flex items-center space-x-1">
         {[...Array(fullStars)].map((_, i) => (
-          <Star key={i} className="h-4 w-4 text-primary fill-current" />
+          <Star key={i} className="h-4 w-4 text-[#FDCB6E] fill-[#FDCB6E]" />
         ))}
         {hasHalfStar && (
-          <Star className="h-4 w-4 text-primary fill-current opacity-50" />
+          <Star className="h-4 w-4 text-[#FDCB6E] fill-[#FDCB6E] opacity-50" />
         )}
         {[...Array(5 - Math.ceil(score))].map((_, i) => (
-          <Star key={i + fullStars} className="h-4 w-4 text-muted-foreground" />
+          <Star key={i + fullStars} className="h-4 w-4 text-gray-200" />
         ))}
-        <span className="ml-2 text-sm font-medium">{score.toFixed(1)}</span>
+        <span className="ml-2 text-sm font-semibold text-gray-700">{score.toFixed(1)}</span>
       </div>
     );
   };
 
   const getDemandColor = (level: string) => {
     switch (level) {
-      case 'High': return 'bg-success/10 text-success border-success/20';
-      case 'Medium': return 'bg-warning/10 text-warning border-warning/20';
-      case 'Low': return 'bg-destructive/10 text-destructive border-destructive/20';
-      default: return 'bg-muted/10 text-muted-foreground border-muted/20';
+      case 'High': return 'bg-[#00B894]/10 text-[#00B894] border-[#00B894]/20';
+      case 'Medium': return 'bg-[#FDCB6E]/15 text-[#d4a017] border-[#FDCB6E]/30';
+      case 'Low': return 'bg-red-50 text-red-500 border-red-200';
+      default: return 'bg-gray-50 text-gray-500 border-gray-200';
     }
   };
 
@@ -310,7 +298,7 @@ const ResultsPage = () => {
       const canvas = await html2canvas(container, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#111315'
+        backgroundColor: '#FFFCFA'
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -345,28 +333,29 @@ const ResultsPage = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen hero-background flex items-center justify-center">
-        <Card className="glass-card w-full max-w-md text-center">
-          <CardContent className="pt-8 pb-8">
-            <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-6"></div>
-            <h2 className="text-2xl font-poppins font-bold text-gradient-primary mb-4">
+        <Card className="glass-card w-full max-w-md text-center p-0">
+          <CardContent className="pt-10 pb-10">
+            {/* Animated spinner */}
+            <div className="relative mx-auto mb-8 w-20 h-20">
+              <div className="absolute inset-0 rounded-full border-4 border-gray-100" />
+              <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-[#6C5CE7] animate-spin" />
+              <div className="absolute inset-2 rounded-full border-4 border-transparent border-t-[#FF6B6B] animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
+            </div>
+            <h2 className="text-2xl font-poppins font-bold text-gradient mb-4">
               Analyzing Your Profile
             </h2>
-            <p className="text-muted-foreground mb-6">
+            <p className="text-gray-400 mb-8">
               Our AI is processing your responses to generate personalized career recommendations...
             </p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
-                <div className="w-2 h-2 bg-primary rounded-full animate-glow"></div>
-                <span>Analyzing interests and strengths</span>
-              </div>
-              <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
-                <div className="w-2 h-2 bg-accent rounded-full animate-glow"></div>
-                <span>Matching with career database</span>
-              </div>
-              <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
-                <div className="w-2 h-2 bg-success rounded-full animate-glow"></div>
-                <span>Calculating compatibility scores</span>
-              </div>
+            <div className="space-y-3">
+              {['Analyzing interests and strengths', 'Matching with career database', 'Calculating compatibility scores'].map((text, i) => (
+                <div key={i} className={`flex items-center justify-center space-x-3 text-sm text-gray-500 animate-fade-in-up stagger-${i + 1}`}>
+                  <div className={`w-2 h-2 rounded-full animate-breathe ${
+                    i === 0 ? 'bg-[#6C5CE7]' : i === 1 ? 'bg-[#FF6B6B]' : 'bg-[#00B894]'
+                  }`} />
+                  <span>{text}</span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -378,21 +367,21 @@ const ResultsPage = () => {
     <div className="min-h-screen hero-background py-8">
       <div id="results-print-area" className="container mx-auto px-4 max-w-6xl">
         {/* Header */}
-        <div className="text-center mb-8">
-          <Badge className="bg-success/10 text-success border-success/20 mb-4">
+        <div className="text-center mb-8 animate-fade-in-up">
+          <Badge className="bg-[#00B894]/10 text-[#00B894] border-[#00B894]/20 mb-4">
             ✨ Results Ready
           </Badge>
-          <h1 className="text-3xl md:text-4xl font-poppins font-bold text-gradient-primary mb-4">
+          <h1 className="text-3xl md:text-4xl font-poppins font-bold text-gradient mb-4">
             Your Career Recommendations
           </h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="text-gray-500 text-lg max-w-2xl mx-auto">
             Based on your assessment, we've identified the career paths that best match your 
             interests, strengths, and preferences.
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12 no-print">
+        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12 no-print animate-fade-in-up stagger-2">
           <Button onClick={handleExportResults} className="btn-glass">
             <Download className="mr-2 h-4 w-4" />
             Export Results
@@ -406,15 +395,15 @@ const ResultsPage = () => {
         {/* Career Recommendations */}
         <div className="space-y-8">
           {recommendations.map((career, index) => (
-            <Card key={career.id} className="assessment-card">
-              <CardHeader>
-                <div className="flex items-start justify-between">
+            <Card key={career.id} className={`glass-card border-gray-100 animate-fade-in-up`} style={{ animationDelay: `${index * 0.1}s` }}>
+              <CardHeader className="pb-4">
+                <div className="flex items-start justify-between flex-wrap gap-3">
                   <div className="flex items-center space-x-4">
-                    <div className="text-4xl">{career.icon}</div>
+                    <div className="text-4xl animate-bounce-in" style={{ animationDelay: `${index * 0.15}s` }}>{career.icon}</div>
                     <div>
-                      <div className="flex items-center space-x-3 mb-2">
-                        <CardTitle className="text-2xl font-poppins">{career.title}</CardTitle>
-                        <Badge className="bg-primary/10 text-primary border-primary/20">
+                      <div className="flex items-center space-x-3 mb-2 flex-wrap">
+                        <CardTitle className="text-2xl font-poppins text-gray-900">{career.title}</CardTitle>
+                        <Badge className="bg-[#6C5CE7]/8 text-[#6C5CE7] border-[#6C5CE7]/15 font-semibold">
                           #{index + 1} Match
                         </Badge>
                       </div>
@@ -425,35 +414,35 @@ const ResultsPage = () => {
                     {career.demandLevel} Demand
                   </Badge>
                 </div>
-                <CardDescription className="text-base leading-relaxed mt-4">
+                <CardDescription className="text-base leading-relaxed mt-4 text-gray-500">
                   {career.description}
                 </CardDescription>
               </CardHeader>
 
               <CardContent>
                 <Tabs defaultValue="overview" className="w-full">
-                  <TabsList className="glass-panel">
-                    <TabsTrigger value="overview">Overview</TabsTrigger>
-                    <TabsTrigger value="skills">Skills</TabsTrigger>
-                    <TabsTrigger value="growth">Growth</TabsTrigger>
+                  <TabsList className="bg-gray-50 p-1 rounded-xl">
+                    <TabsTrigger value="overview" className="data-[state=active]:bg-white data-[state=active]:text-[#6C5CE7] data-[state=active]:shadow-sm rounded-lg">Overview</TabsTrigger>
+                    <TabsTrigger value="skills" className="data-[state=active]:bg-white data-[state=active]:text-[#6C5CE7] data-[state=active]:shadow-sm rounded-lg">Skills</TabsTrigger>
+                    <TabsTrigger value="growth" className="data-[state=active]:bg-white data-[state=active]:text-[#6C5CE7] data-[state=active]:shadow-sm rounded-lg">Growth</TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="overview" className="space-y-6 mt-6">
                     <div className="grid md:grid-cols-3 gap-6">
-                      <div className="glass-panel p-4 text-center">
-                        <DollarSign className="h-8 w-8 text-success mx-auto mb-2" />
-                        <h4 className="font-semibold mb-1">Salary Range</h4>
-                        <p className="text-muted-foreground">{formatSalaryRangeToINR(career.salaryRange)}</p>
+                      <div className="bg-gray-50/80 rounded-xl p-5 text-center border border-gray-100">
+                        <DollarSign className="h-8 w-8 text-[#00B894] mx-auto mb-2" />
+                        <h4 className="font-semibold mb-1 text-gray-900">Salary Range</h4>
+                        <p className="text-gray-500 text-sm">{dollarToRupee(career.salaryRangeUSD || career.salaryRange)}</p>
                       </div>
-                      <div className="glass-panel p-4 text-center">
-                        <TrendingUp className="h-8 w-8 text-primary mx-auto mb-2" />
-                        <h4 className="font-semibold mb-1">Growth Rate</h4>
-                        <p className="text-muted-foreground">{career.growthRate} (10 years)</p>
+                      <div className="bg-gray-50/80 rounded-xl p-5 text-center border border-gray-100">
+                        <TrendingUp className="h-8 w-8 text-[#6C5CE7] mx-auto mb-2" />
+                        <h4 className="font-semibold mb-1 text-gray-900">Growth Rate</h4>
+                        <p className="text-gray-500 text-sm">{career.growthRate} (10 years)</p>
                       </div>
-                      <div className="glass-panel p-4 text-center">
-                        <Users className="h-8 w-8 text-accent mx-auto mb-2" />
-                        <h4 className="font-semibold mb-1">Job Demand</h4>
-                        <p className="text-muted-foreground">{career.demandLevel}</p>
+                      <div className="bg-gray-50/80 rounded-xl p-5 text-center border border-gray-100">
+                        <Users className="h-8 w-8 text-[#FF6B6B] mx-auto mb-2" />
+                        <h4 className="font-semibold mb-1 text-gray-900">Job Demand</h4>
+                        <p className="text-gray-500 text-sm">{career.demandLevel}</p>
                       </div>
                     </div>
                   </TabsContent>
@@ -461,27 +450,27 @@ const ResultsPage = () => {
                   <TabsContent value="skills" className="space-y-6 mt-6">
                     <div className="grid md:grid-cols-2 gap-6">
                       <div>
-                        <h4 className="font-semibold mb-3 flex items-center">
-                          <BookOpen className="h-4 w-4 mr-2 text-primary" />
+                        <h4 className="font-semibold mb-3 flex items-center text-gray-900">
+                          <BookOpen className="h-4 w-4 mr-2 text-[#6C5CE7]" />
                           Required Skills
                         </h4>
                         <div className="flex flex-wrap gap-2">
                           {career.requiredSkills.map((skill, i) => (
-                            <Badge key={i} variant="outline" className="glass-panel">
+                            <Badge key={i} variant="outline" className="bg-white border-gray-200 text-gray-700">
                               {skill}
                             </Badge>
                           ))}
                         </div>
                       </div>
                       <div>
-                        <h4 className="font-semibold mb-3 flex items-center">
-                          <Award className="h-4 w-4 mr-2 text-success" />
+                        <h4 className="font-semibold mb-3 flex items-center text-gray-900">
+                          <Award className="h-4 w-4 mr-2 text-[#00B894]" />
                           Your Strengths
                         </h4>
                         <ul className="space-y-2">
                           {career.strengthsMatch.map((strength, i) => (
-                            <li key={i} className="flex items-center text-sm">
-                              <div className="w-2 h-2 bg-success rounded-full mr-3"></div>
+                            <li key={i} className="flex items-center text-sm text-gray-600">
+                              <div className="w-2 h-2 bg-[#00B894] rounded-full mr-3"></div>
                               {strength}
                             </li>
                           ))}
@@ -492,17 +481,22 @@ const ResultsPage = () => {
 
                   <TabsContent value="growth" className="space-y-6 mt-6">
                     <div>
-                      <h4 className="font-semibold mb-4 flex items-center">
-                        <TrendingUp className="h-4 w-4 mr-2 text-warning" />
+                      <h4 className="font-semibold mb-4 flex items-center text-gray-900">
+                        <TrendingUp className="h-4 w-4 mr-2 text-[#FDCB6E]" />
                         Areas for Development
                       </h4>
                       <div className="space-y-3">
                         {career.areasToImprove.map((area, i) => (
-                          <div key={i} className="flex items-center justify-between glass-panel p-3">
-                            <span className="text-sm">{area}</span>
-                            <div className="flex items-center space-x-2">
-                              <Progress value={30 + (i * 20)} className="w-20" />
-                              <Button size="sm" variant="outline" className="btn-glass">
+                          <div key={i} className="flex items-center justify-between bg-gray-50 border border-gray-100 p-4 rounded-xl">
+                            <span className="text-sm text-gray-700 font-medium">{area}</span>
+                            <div className="flex items-center space-x-3">
+                              <div className="w-20 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                <div 
+                                  className="h-full rounded-full bg-gradient-to-r from-[#6C5CE7] to-[#a855f7]" 
+                                  style={{ width: `${30 + (i * 20)}%` }}
+                                />
+                              </div>
+                              <Button size="sm" variant="outline" className="text-xs border-gray-200 hover:border-[#6C5CE7] hover:text-[#6C5CE7]">
                                 Learn
                               </Button>
                             </div>
@@ -513,9 +507,9 @@ const ResultsPage = () => {
                   </TabsContent>
                 </Tabs>
 
-                <div className="mt-6 pt-6 border-t border-glass-border">
+                <div className="mt-6 pt-6 border-t border-gray-100">
                   <Button
-                    className="btn-primary w-full md:w-auto"
+                    className="btn-primary w-full md:w-auto group"
                     onClick={() => {
                       // Build a slug from the career title to match `CareersPage` / `CareerDetailPage` ids
                       const slug = String(career.title)
@@ -527,7 +521,7 @@ const ResultsPage = () => {
                     }}
                   >
                     <span>Explore {career.title} Path</span>
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
               </CardContent>
@@ -536,44 +530,32 @@ const ResultsPage = () => {
         </div>
 
         {/* Next Steps */}
-        <Card className="assessment-card mt-12">
+        <Card className="glass-card mt-12 animate-fade-in-up">
           <CardHeader>
-            <CardTitle className="text-2xl font-poppins text-center">
+            <CardTitle className="text-2xl font-poppins text-center text-gray-900">
               Ready to Take Action?
             </CardTitle>
-            <CardDescription className="text-center text-lg">
+            <CardDescription className="text-center text-lg text-gray-500">
               These recommendations are just the beginning. Here's how to move forward:
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="text-center space-y-3">
-                <div className="p-3 rounded-full bg-primary/10 w-fit mx-auto">
-                  <BookOpen className="h-8 w-8 text-primary" />
+            <div className="grid md:grid-cols-3 gap-8">
+              {[
+                { icon: BookOpen, title: 'Research & Learn', desc: 'Dive deeper into your top career matches and start building relevant skills', color: 'from-[#6C5CE7] to-[#a855f7]' },
+                { icon: Users, title: 'Connect & Network', desc: 'Reach out to professionals in your fields of interest for advice and mentorship', color: 'from-[#FF6B6B] to-[#FFA07A]' },
+                { icon: Target, title: 'Take Action', desc: 'Start applying for internships, projects, or courses in your chosen field', color: 'from-[#00B894] to-[#55efc4]' }
+              ].map((step, i) => (
+                <div key={i} className={`text-center space-y-3 animate-fade-in-up stagger-${i + 1}`}>
+                  <div className={`p-4 rounded-2xl bg-gradient-to-br ${step.color} w-fit mx-auto shadow-lg`}>
+                    <step.icon className="h-7 w-7 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900">{step.title}</h4>
+                  <p className="text-sm text-gray-500 leading-relaxed">
+                    {step.desc}
+                  </p>
                 </div>
-                <h4 className="font-semibold">Research & Learn</h4>
-                <p className="text-sm text-muted-foreground">
-                  Dive deeper into your top career matches and start building relevant skills
-                </p>
-              </div>
-              <div className="text-center space-y-3">
-                <div className="p-3 rounded-full bg-accent/10 w-fit mx-auto">
-                  <Users className="h-8 w-8 text-accent" />
-                </div>
-                <h4 className="font-semibold">Connect & Network</h4>
-                <p className="text-sm text-muted-foreground">
-                  Reach out to professionals in your fields of interest for advice and mentorship
-                </p>
-              </div>
-              <div className="text-center space-y-3">
-                <div className="p-3 rounded-full bg-success/10 w-fit mx-auto">
-                  <Target className="h-8 w-8 text-success" />
-                </div>
-                <h4 className="font-semibold">Take Action</h4>
-                <p className="text-sm text-muted-foreground">
-                  Start applying for internships, projects, or courses in your chosen field
-                </p>
-              </div>
+              ))}
             </div>
           </CardContent>
         </Card>

@@ -1,8 +1,12 @@
-const API_BASE_URL = 'http://localhost:3001/api';
+// Use environment variable or fallback to default
+const API_BASE_URL = import.meta.env.VITE_BACKEND_URL 
+  ? `${import.meta.env.VITE_BACKEND_URL}/api`
+  : 'http://localhost:3001/api';
 
 class ApiService {
   constructor() {
     this.baseURL = API_BASE_URL;
+    console.log('[ApiService] Using backend URL:', this.baseURL);
   }
 
   // Generic request method
@@ -24,7 +28,16 @@ class ApiService {
 
     try {
       const response = await fetch(url, config);
-      const data = await response.json();
+      
+      // Handle non-JSON responses
+      let data;
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        throw new Error(`Server returned non-JSON response: ${text.substring(0, 100)}`);
+      }
 
       if (!response.ok) {
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -33,6 +46,21 @@ class ApiService {
       return data;
     } catch (error) {
       console.error('API request failed:', error);
+      console.error('Request URL:', url);
+      console.error('Error details:', {
+        message: error.message,
+        name: error.name,
+        stack: error.stack
+      });
+      
+      // Improve error messages for network issues
+      if (error.message === 'Failed to fetch' || error.name === 'TypeError' || error.message.includes('fetch')) {
+        const backendUrl = this.baseURL.replace('/api', '');
+        throw new Error(`Cannot connect to backend server at ${backendUrl}. Please ensure:
+1. Backend server is running (check: ${backendUrl}/health)
+2. Backend URL is correct in .env file
+3. No firewall is blocking the connection`);
+      }
       throw error;
     }
   }
@@ -112,9 +140,19 @@ class ApiService {
     return this.request('/assessments/history');
   }
 
-  // Health check
+  // Health check (note: health endpoint is at root, not /api)
   async healthCheck() {
-    return this.request('/health');
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
+    try {
+      const response = await fetch(`${backendUrl}/health`);
+      if (!response.ok) {
+        throw new Error(`Health check failed: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Health check failed:', error);
+      throw error;
+    }
   }
 }
 

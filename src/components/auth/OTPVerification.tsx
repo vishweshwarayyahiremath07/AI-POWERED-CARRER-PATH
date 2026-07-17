@@ -140,26 +140,26 @@ const OTPVerification = ({
   };
 
   return (
-    <Card className="glass-card w-full max-w-md animate-scale-in">
+    <Card className="glass-card w-full max-w-md animate-scale-in border-gray-200/60">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-4 p-3 rounded-full bg-primary/10">
+        <div className="mx-auto mb-4 p-4 rounded-2xl bg-gradient-to-br from-[#6C5CE7] to-[#a855f7] shadow-lg shadow-[#6C5CE7]/20">
           {phoneNumber ? (
-            <Smartphone className="h-8 w-8 text-primary" />
+            <Smartphone className="h-7 w-7 text-white" />
           ) : (
-            <Mail className="h-8 w-8 text-primary" />
+            <Mail className="h-7 w-7 text-white" />
           )}
         </div>
         <CardTitle className="text-2xl font-poppins text-gradient-primary">
           Verify Your {phoneNumber ? 'Phone & Email' : 'Email'}
         </CardTitle>
-        <CardDescription className="text-muted-foreground">
+        <CardDescription className="text-gray-400">
           Enter the 6-digit code we sent to
           <br />
-          <span className="font-medium text-foreground">{email}</span>
+          <span className="font-medium text-gray-700">{email}</span>
           {phoneNumber && (
             <>
               <br />
-              and <span className="font-medium text-foreground">{phoneNumber}</span>
+              and <span className="font-medium text-gray-700">{phoneNumber}</span>
             </>
           )}
         </CardDescription>
@@ -167,7 +167,7 @@ const OTPVerification = ({
 
       <CardContent className="space-y-6">
         {/* OTP Input Fields */}
-        <div className="flex justify-center space-x-2">
+        <div className="flex justify-center space-x-2.5">
           {otp.map((digit, index) => (
             <input
               key={index}
@@ -195,11 +195,11 @@ const OTPVerification = ({
         {/* Timer and Resend */}
         <div className="text-center space-y-2">
           {timeLeft > 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Code expires in {formatTime(timeLeft)}
+            <p className="text-sm text-gray-400">
+              Code expires in <span className="font-semibold text-gray-600">{formatTime(timeLeft)}</span>
             </p>
           ) : (
-            <p className="text-sm text-destructive">
+            <p className="text-sm text-red-500">
               Code has expired. Please request a new one.
             </p>
           )}
@@ -208,7 +208,7 @@ const OTPVerification = ({
             variant="link"
             onClick={handleResend}
             disabled={!canResend || resendCooldown > 0 || isLoading}
-            className="text-accent hover:text-accent-glow p-0"
+            className="text-[#FF6B6B] hover:text-[#FFA07A] p-0"
           >
             <div className="flex items-center space-x-2">
               <RotateCcw className="h-4 w-4" />
@@ -226,11 +226,11 @@ const OTPVerification = ({
         <Button
           onClick={() => handleVerify(otp.join(''))}
           disabled={otp.some((digit) => !digit) || isLoading}
-          className="btn-primary w-full"
+          className="btn-primary w-full py-5"
         >
           {isLoading ? (
             <div className="flex items-center space-x-2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground"></div>
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
               <span>Verifying...</span>
             </div>
           ) : (
@@ -247,7 +247,7 @@ const OTPVerification = ({
           variant="link"
           onClick={onBack}
           disabled={isLoading}
-          className="text-muted-foreground hover:text-foreground p-0"
+          className="text-gray-400 hover:text-gray-600 p-0"
         >
           ← Back to Sign Up
         </Button>

@@ -170,16 +170,10 @@ const AssessmentPage = () => {
   
   const currentAnswer = answers.find(a => a.questionId === currentQuestion.id);
 
-  const categoryIcons = {
-    interest: Brain,
-    subject: BookOpen,
-    strength: Target
-  };
-
-  const categoryColors = {
-    interest: 'bg-accent/10 text-accent border-accent/20',
-    subject: 'bg-primary/10 text-primary border-primary/20',
-    strength: 'bg-success/10 text-success border-success/20'
+  const categoryConfig = {
+    interest: { icon: Brain, color: 'bg-[#FF6B6B]/10 text-[#FF6B6B] border-[#FF6B6B]/20', accent: 'border-l-[#FF6B6B]' },
+    subject: { icon: BookOpen, color: 'bg-[#6C5CE7]/10 text-[#6C5CE7] border-[#6C5CE7]/20', accent: 'border-l-[#6C5CE7]' },
+    strength: { icon: Target, color: 'bg-[#00B894]/10 text-[#00B894] border-[#00B894]/20', accent: 'border-l-[#00B894]' }
   };
 
   const updateAnswer = (questionId: string, selectedOptions: string[], rating?: number) => {
@@ -263,68 +257,77 @@ const AssessmentPage = () => {
     }
   };
 
-  const IconComponent = categoryIcons[currentQuestion.category];
+  const { icon: IconComponent, color: categoryColor, accent: accentBorder } = categoryConfig[currentQuestion.category];
 
   return (
     <div className="min-h-screen hero-background py-8">
-      <div className="container mx-auto px-4 max-w-4xl">
+      <div className="container mx-auto px-4 max-w-4xl pt-12">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-poppins font-bold text-gradient-primary mb-4">
+        <div className="text-center mb-10 animate-fade-in-up">
+          <h1 className="text-4xl md:text-5xl font-poppins font-extrabold text-foreground mb-4">
             Career Assessment
           </h1>
-          <p className="text-muted-foreground text-lg">
-            Help us understand your interests, strengths, and preferences
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            Help us understand your interests, strengths, and preferences to build your unique professional profile.
           </p>
         </div>
 
         {/* Progress */}
         <div className="mb-8">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-muted-foreground">
+          <div className="flex justify-between items-center mb-3">
+            <span className="text-sm text-muted-foreground font-semibold">
               Question {currentQuestionIndex + 1} of {questions.length}
             </span>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm font-bold text-[#6C5CE7]">
               {Math.round(progress)}% Complete
             </span>
           </div>
-          <Progress value={progress} className="progress-glow" />
+          <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden shadow-inner">
+            <div 
+              className="h-full rounded-full transition-all duration-500 ease-out"
+              style={{
+                width: `${progress}%`,
+                background: 'var(--gradient-primary)',
+              }}
+            />
+          </div>
         </div>
 
         {/* Question Card */}
-        <Card className="assessment-card mb-8">
-          <CardHeader>
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="p-2 rounded-lg bg-muted/20">
-                <IconComponent className="h-6 w-6 text-muted-foreground" />
+        <Card className={`glass-card mb-8 border-l-[6px] ${accentBorder} animate-fade-in-up shadow-2xl`}>
+          <CardHeader className="pb-4">
+            <div className="flex items-center space-x-4 mb-4">
+              <div className="p-3 rounded-2xl bg-white shadow-sm border border-gray-100">
+                <IconComponent className="h-6 w-6 text-foreground" />
               </div>
-              <Badge className={categoryColors[currentQuestion.category]}>
+              <Badge className={`${categoryColor} px-3 py-1 font-semibold rounded-lg`}>
                 {currentQuestion.category.charAt(0).toUpperCase() + currentQuestion.category.slice(1)}
               </Badge>
             </div>
-            <CardTitle className="text-xl md:text-2xl font-poppins leading-relaxed">
+            <CardTitle className="text-2xl md:text-3xl font-poppins leading-snug text-foreground font-bold">
               {currentQuestion.question}
             </CardTitle>
             {currentQuestion.type === 'multi' && (
-              <CardDescription>
+              <CardDescription className="text-muted-foreground font-medium mt-2">
                 Select all options that apply to you
               </CardDescription>
             )}
           </CardHeader>
 
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-4">
             {/* Single Choice */}
             {currentQuestion.type === 'single' && (
               <RadioGroup
                 value={currentAnswer?.selectedOptions[0] || ''}
                 onValueChange={handleSingleChoice}
+                className="grid gap-3"
               >
                 {currentQuestion.options.map((option) => (
-                  <div key={option.id} className="flex items-center space-x-2">
-                    <RadioGroupItem value={option.value} id={option.id} />
+                  <div key={option.id} className="relative flex items-center">
+                    <RadioGroupItem value={option.value} id={option.id} className="peer absolute left-4 border-gray-300 text-[#6C5CE7]" />
                     <Label 
                       htmlFor={option.id} 
-                      className="flex-1 cursor-pointer p-3 rounded-lg hover:bg-muted/20 transition-colors"
+                      className="flex-1 cursor-pointer pl-12 pr-4 py-4 rounded-2xl hover:bg-[#6C5CE7]/5 transition-all duration-300 text-foreground font-semibold border-2 border-transparent hover:border-[#6C5CE7]/20 peer-data-[state=checked]:border-[#6C5CE7] peer-data-[state=checked]:bg-[#6C5CE7]/5 peer-data-[state=checked]:shadow-md"
                     >
                       {option.label}
                     </Label>
@@ -335,17 +338,18 @@ const AssessmentPage = () => {
 
             {/* Multiple Choice */}
             {currentQuestion.type === 'multi' && (
-              <div className="space-y-3">
+              <div className="grid gap-3">
                 {currentQuestion.options.map((option) => (
-                  <div key={option.id} className="flex items-center space-x-2">
+                  <div key={option.id} className="relative flex items-center">
                     <Checkbox
                       id={option.id}
                       checked={currentAnswer?.selectedOptions.includes(option.value) || false}
                       onCheckedChange={(checked) => handleMultiChoice(option.value, checked === true)}
+                      className="peer absolute left-4 border-gray-300 data-[state=checked]:bg-[#6C5CE7] data-[state=checked]:border-[#6C5CE7]"
                     />
                     <Label 
                       htmlFor={option.id} 
-                      className="flex-1 cursor-pointer p-3 rounded-lg hover:bg-muted/20 transition-colors"
+                      className="flex-1 cursor-pointer pl-12 pr-4 py-4 rounded-2xl hover:bg-[#6C5CE7]/5 transition-all duration-300 text-foreground font-semibold border-2 border-transparent hover:border-[#6C5CE7]/20 peer-data-[state=checked]:border-[#6C5CE7] peer-data-[state=checked]:bg-[#6C5CE7]/5 peer-data-[state=checked]:shadow-md"
                     >
                       {option.label}
                     </Label>
@@ -356,46 +360,46 @@ const AssessmentPage = () => {
 
             {/* Rating Scale */}
             {currentQuestion.type === 'rating' && (
-              <div className="space-y-4">
+              <div className="space-y-6 pt-4">
                 {/* Visual Rating Scale */}
-                <div className="flex justify-between items-center py-4">
+                <div className="flex justify-between items-center py-4 px-2">
                   {currentQuestion.options.map((option, index) => (
                     <button
                       key={option.id}
                       onClick={() => handleRating(option.value)}
-                      className={`flex flex-col items-center space-y-2 p-3 rounded-lg transition-all ${
+                      className={`flex flex-col items-center space-y-3 p-4 rounded-2xl transition-all duration-300 flex-1 ${
                         currentAnswer?.selectedOptions[0] === option.value
-                          ? 'bg-primary/20 text-primary scale-110'
-                          : 'hover:bg-muted/20 text-muted-foreground hover:text-foreground'
+                          ? 'bg-[#6C5CE7]/10 text-[#6C5CE7] scale-110 shadow-lg ring-2 ring-[#6C5CE7]/30'
+                          : 'hover:bg-gray-50 text-gray-400 hover:text-gray-600 hover:scale-105'
                       }`}
                     >
-                      <div className="flex space-x-1">
+                      <div className="flex space-x-0.5">
                         {[...Array(index + 1)].map((_, i) => (
                           <Star 
                             key={i} 
-                            className={`h-4 w-4 ${
+                            className={`h-5 w-5 ${
                               currentAnswer?.selectedOptions[0] === option.value
-                                ? 'text-primary fill-current'
-                                : 'text-muted-foreground'
+                                ? 'text-[#FDCB6E] fill-[#FDCB6E] drop-shadow-md'
+                                : 'text-gray-300'
                             }`} 
                           />
                         ))}
                       </div>
-                      <span className="text-xs font-medium">{option.value}</span>
+                      <span className="text-sm font-bold">{option.value}</span>
                     </button>
                   ))}
                 </div>
 
                 {/* Rating Labels */}
-                <div className="grid grid-cols-1 gap-2">
+                <div className="grid grid-cols-1 gap-3">
                   {currentQuestion.options.map((option) => (
                     <button
                       key={option.id}
                       onClick={() => handleRating(option.value)}
-                      className={`text-left p-3 rounded-lg transition-all ${
+                      className={`text-left p-4 rounded-2xl transition-all duration-300 border-2 ${
                         currentAnswer?.selectedOptions[0] === option.value
-                          ? 'bg-primary/20 text-primary border border-primary/30'
-                          : 'hover:bg-muted/20 text-muted-foreground border border-transparent'
+                          ? 'bg-[#6C5CE7]/5 text-[#6C5CE7] border-[#6C5CE7] font-bold shadow-md'
+                          : 'hover:bg-gray-50 text-gray-600 border-transparent hover:border-gray-200'
                       }`}
                     >
                       {option.label}
@@ -408,36 +412,36 @@ const AssessmentPage = () => {
         </Card>
 
         {/* Navigation */}
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center pb-20">
           <Button
             variant="outline"
             onClick={handlePrevious}
             disabled={currentQuestionIndex === 0}
-            className="btn-glass"
+            className="btn-glass px-8 py-6 rounded-2xl font-bold"
           >
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowLeft className="mr-2 h-5 w-5" />
             Previous
           </Button>
 
           <Button
             onClick={handleNext}
             disabled={!canProceed() || isSubmitting}
-            className="btn-primary"
+            className="btn-primary px-10 py-6 rounded-2xl shadow-xl font-bold text-lg"
           >
             {isSubmitting ? (
-              <div className="flex items-center space-x-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground"></div>
-                <span>Analyzing...</span>
+              <div className="flex items-center space-x-3">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <span>Analyzing Profile...</span>
               </div>
             ) : currentQuestionIndex === questions.length - 1 ? (
               <div className="flex items-center space-x-2">
                 <span>Complete Assessment</span>
-                <Target className="ml-2 h-4 w-4" />
+                <Target className="ml-2 h-5 w-5" />
               </div>
             ) : (
               <div className="flex items-center space-x-2">
-                <span>Next</span>
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <span>Continue</span>
+                <ArrowRight className="ml-2 h-5 w-5" />
               </div>
             )}
           </Button>

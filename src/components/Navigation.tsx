@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 import { Compass, User, LogOut, Settings, Menu, X } from 'lucide-react';
+import ChatWidget from './ChatWidget';
 
 interface NavigationProps {
   user?: {
@@ -45,62 +46,65 @@ const Navigation = ({ user, onLogout }: NavigationProps) => {
       ];
 
   return (
-    <nav className="nav-glass sticky top-0 z-50">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
+    <>
+      <div className="fixed top-6 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
+        <nav className="nav-glass pointer-events-auto rounded-full px-4 md:px-6 h-16 shadow-2xl shadow-primary/8 border border-white/50 max-w-5xl w-full flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2 group">
-            <div className="p-2 rounded-lg bg-gradient-primary group-hover:scale-110 transition-transform duration-200">
-              <Compass className="h-6 w-6 text-primary-foreground" />
+          <Link to="/" className="flex items-center space-x-2.5 group">
+            <div className="p-2 rounded-full bg-gradient-primary group-hover:scale-110 transition-transform duration-300 shadow-md shadow-primary/20">
+              <Compass className="h-5 w-5 text-white" />
             </div>
-            <span className="text-xl font-poppins font-bold text-gradient-primary">
-              CareerCompass
+            <span className="text-xl font-poppins font-extrabold text-gradient">
+              APEX Arc
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="hidden md:flex items-center space-x-1">
             {user && navLinks.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
-                className={`transition-colors duration-200 hover:text-primary ${
+                className={`relative px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${
                   isActive(link.href)
-                    ? 'text-primary font-medium'
-                    : 'text-muted-foreground'
+                    ? 'text-primary bg-primary/10'
+                    : 'text-gray-500 hover:text-primary hover:bg-primary/5'
                 }`}
               >
                 {link.label}
+                {isActive(link.href) && (
+                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
+                )}
               </Link>
             ))}
           </div>
 
           {/* User Actions */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
+                  <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-primary/10 hover:ring-primary/30 transition-all">
+                    <Avatar className="h-10 w-10">
                       <AvatarImage src="" alt={user.username} />
-                      <AvatarFallback className="bg-primary text-primary-foreground">
+                      <AvatarFallback className="bg-gradient-primary text-white font-bold text-sm">
                         {user.username.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="glass-panel" align="end">
-                  <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
+                <DropdownMenuContent className="glass-panel w-48 mt-2 rounded-2xl" align="end">
+                  <DropdownMenuItem className="cursor-pointer hover:bg-primary/5 rounded-xl font-medium">
+                    <User className="mr-2 h-4 w-4 text-primary" />
                     Profile
                   </DropdownMenuItem>
                   {user.role === 'admin' && (
-                    <DropdownMenuItem onClick={() => navigate('/admin')}>
-                      <Settings className="mr-2 h-4 w-4" />
+                    <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer hover:bg-primary/5 rounded-xl font-medium">
+                      <Settings className="mr-2 h-4 w-4 text-primary" />
                       Admin Panel
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={onLogout}>
+                  <DropdownMenuItem onClick={onLogout} className="cursor-pointer hover:bg-red-50 text-red-600 rounded-xl font-medium">
                     <LogOut className="mr-2 h-4 w-4" />
                     Logout
                   </DropdownMenuItem>
@@ -111,13 +115,13 @@ const Navigation = ({ user, onLogout }: NavigationProps) => {
                 <Button 
                   variant="ghost" 
                   onClick={handleAuthClick}
-                  className="hidden md:inline-flex"
+                  className="hidden md:inline-flex text-gray-600 hover:text-primary hover:bg-primary/5 font-semibold rounded-full px-5"
                 >
                   Login
                 </Button>
                 <Button 
                   onClick={handleAuthClick}
-                  className="btn-primary hidden md:inline-flex"
+                  className="btn-primary hidden md:inline-flex px-6 rounded-full"
                 >
                   Get Started
                 </Button>
@@ -128,59 +132,65 @@ const Navigation = ({ user, onLogout }: NavigationProps) => {
             <Button
               variant="ghost"
               size="sm"
-              className="md:hidden"
+              className="md:hidden hover:bg-primary/5 rounded-full"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? (
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5 text-gray-700" />
               ) : (
-                <Menu className="h-5 w-5" />
+                <Menu className="h-5 w-5 text-gray-700" />
               )}
             </Button>
           </div>
-        </div>
-
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden py-4 glass-panel mt-2 rounded-lg animate-slide-up">
-            <div className="flex flex-col space-y-3">
-              {user && navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  to={link.href}
-                  className={`px-4 py-2 rounded-lg transition-colors duration-200 ${
-                    isActive(link.href)
-                      ? 'bg-primary/10 text-primary font-medium'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                  }`}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  {link.label}
-                </Link>
-              ))}
-              
-              {!user && (
-                <div className="px-4 pt-2 space-y-2">
-                  <Button 
-                    variant="ghost" 
-                    onClick={handleAuthClick}
-                    className="w-full justify-start"
-                  >
-                    Login
-                  </Button>
-                  <Button 
-                    onClick={handleAuthClick}
-                    className="btn-primary w-full"
-                  >
-                    Get Started
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        </nav>
       </div>
-    </nav>
+
+      {/* Mobile Menu */}
+      {isMobileMenuOpen && (
+        <div className="fixed top-24 left-4 right-4 z-40 md:hidden p-4 rounded-3xl bg-white/92 backdrop-blur-2xl border border-white/60 shadow-2xl shadow-primary/8 animate-slide-up">
+          <div className="flex flex-col space-y-1">
+            {user && navLinks.map((link) => (
+              <Link
+                key={link.href}
+                to={link.href}
+                className={`px-4 py-3 rounded-xl transition-all duration-200 text-sm font-semibold ${
+                  isActive(link.href)
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-gray-500 hover:text-primary hover:bg-primary/5'
+                }`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                {link.label}
+              </Link>
+            ))}
+            
+            {!user && (
+              <div className="pt-2 space-y-2">
+                <Button 
+                  variant="ghost" 
+                  onClick={handleAuthClick}
+                  className="w-full justify-start text-gray-600 hover:text-primary rounded-xl font-semibold"
+                >
+                  Login
+                </Button>
+                <Button 
+                  onClick={handleAuthClick}
+                  className="btn-primary w-full rounded-xl"
+                >
+                  Get Started
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      
+      {/* Spacer to push content down below the floating nav */}
+      <div className="h-28"></div>
+
+      {/* Mount the chat widget globally so it's available on every page */}
+      <ChatWidget />
+    </>
   );
 };
 

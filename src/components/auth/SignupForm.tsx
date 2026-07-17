@@ -109,25 +109,25 @@ const SignupForm = ({
   };
 
   return (
-    <Card className="glass-card w-full max-w-md animate-scale-in">
-      <CardHeader className="text-center">
+    <Card className="glass-card w-full max-w-md animate-scale-in border-gray-200/60">
+      <CardHeader className="text-center pb-2">
         <CardTitle className="text-2xl font-poppins text-gradient-primary">
           Create Account
         </CardTitle>
-        <CardDescription className="text-muted-foreground">
+        <CardDescription className="text-gray-400">
           Start your journey to discover your perfect career path
         </CardDescription>
       </CardHeader>
 
       <form onSubmit={handleSubmit}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 pt-4">
           {/* Username Field */}
           <div className="space-y-2">
-            <Label htmlFor="username" className="text-sm font-medium">
+            <Label htmlFor="username" className="text-sm font-medium text-gray-700">
               Username
             </Label>
             <div className="relative">
-              <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
                 id="username"
                 type="text"
@@ -147,11 +147,11 @@ const SignupForm = ({
 
           {/* Email Field */}
           <div className="space-y-2">
-            <Label htmlFor="email" className="text-sm font-medium">
+            <Label htmlFor="email" className="text-sm font-medium text-gray-700">
               Email Address
             </Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
                 id="email"
                 type="email"
@@ -175,9 +175,9 @@ const SignupForm = ({
               id="includePhone"
               checked={includePhone}
               onCheckedChange={(checked) => setIncludePhone(checked === true)}
-              className="border-glass-border"
+              className="border-gray-300 data-[state=checked]:bg-[#6C5CE7] data-[state=checked]:border-[#6C5CE7]"
             />
-            <Label htmlFor="includePhone" className="text-sm text-muted-foreground">
+            <Label htmlFor="includePhone" className="text-sm text-gray-500">
               Add phone number for SMS verification (optional)
             </Label>
           </div>
@@ -185,11 +185,11 @@ const SignupForm = ({
           {/* Phone Number Field */}
           {includePhone && (
             <div className="space-y-2">
-              <Label htmlFor="phoneNumber" className="text-sm font-medium">
+              <Label htmlFor="phoneNumber" className="text-sm font-medium text-gray-700">
                 Phone Number
               </Label>
               <div className="relative">
-                <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                 <Input
                   id="phoneNumber"
                   type="tel"
@@ -210,11 +210,11 @@ const SignupForm = ({
 
           {/* Password Field */}
           <div className="space-y-2">
-            <Label htmlFor="password" className="text-sm font-medium">
+            <Label htmlFor="password" className="text-sm font-medium text-gray-700">
               Password
             </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
@@ -233,9 +233,9 @@ const SignupForm = ({
                 disabled={isLoading}
               >
                 {showPassword ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                  <EyeOff className="h-4 w-4 text-gray-400" />
                 ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
+                  <Eye className="h-4 w-4 text-gray-400" />
                 )}
               </Button>
             </div>
@@ -248,11 +248,11 @@ const SignupForm = ({
 
           {/* Confirm Password Field */}
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword" className="text-sm font-medium">
+            <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
               Confirm Password
             </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
                 id="confirmPassword"
                 type={showConfirmPassword ? 'text' : 'password'}
@@ -271,9 +271,9 @@ const SignupForm = ({
                 disabled={isLoading}
               >
                 {showConfirmPassword ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                  <EyeOff className="h-4 w-4 text-gray-400" />
                 ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
+                  <Eye className="h-4 w-4 text-gray-400" />
                 )}
               </Button>
             </div>
@@ -291,15 +291,15 @@ const SignupForm = ({
                 id="acceptTerms"
                 checked={acceptTerms}
                 onCheckedChange={(checked) => setAcceptTerms(checked === true)}
-                className="border-glass-border mt-0.5"
+                className="border-gray-300 mt-0.5 data-[state=checked]:bg-[#6C5CE7] data-[state=checked]:border-[#6C5CE7]"
               />
-              <Label htmlFor="acceptTerms" className="text-sm text-muted-foreground leading-5">
+              <Label htmlFor="acceptTerms" className="text-sm text-gray-500 leading-5">
                 I agree to the{' '}
-                <Button variant="link" className="p-0 h-auto text-accent hover:text-accent-glow">
+                <Button variant="link" className="p-0 h-auto text-[#FF6B6B] hover:text-[#FFA07A]">
                   Terms of Service
                 </Button>{' '}
                 and{' '}
-                <Button variant="link" className="p-0 h-auto text-accent hover:text-accent-glow">
+                <Button variant="link" className="p-0 h-auto text-[#FF6B6B] hover:text-[#FFA07A]">
                   Privacy Policy
                 </Button>
               </Label>
@@ -315,12 +315,12 @@ const SignupForm = ({
         <CardFooter className="flex flex-col space-y-4">
           <Button
             type="submit"
-            className="btn-primary w-full"
+            className="btn-primary w-full py-5"
             disabled={isLoading}
           >
             {isLoading ? (
               <div className="flex items-center space-x-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground"></div>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                 <span>Creating account...</span>
               </div>
             ) : (
@@ -331,12 +331,12 @@ const SignupForm = ({
             )}
           </Button>
 
-          <div className="text-center text-sm text-muted-foreground">
+          <div className="text-center text-sm text-gray-400">
             Already have an account?{' '}
             <Button
               type="button"
               variant="link"
-              className="text-accent hover:text-accent-glow p-0"
+              className="text-[#FF6B6B] hover:text-[#FFA07A] p-0"
               onClick={onSwitchToLogin}
               disabled={isLoading}
             >

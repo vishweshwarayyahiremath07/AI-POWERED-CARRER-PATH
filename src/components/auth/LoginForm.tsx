@@ -74,25 +74,25 @@ const LoginForm = ({
   };
 
   return (
-    <Card className="glass-card w-full max-w-md animate-scale-in">
-      <CardHeader className="text-center">
+    <Card className="glass-card w-full max-w-md animate-scale-in border-gray-200/60">
+      <CardHeader className="text-center pb-2">
         <CardTitle className="text-2xl font-poppins text-gradient-primary">
           Welcome Back
         </CardTitle>
-        <CardDescription className="text-muted-foreground">
+        <CardDescription className="text-gray-400">
           Sign in to continue your career journey
         </CardDescription>
       </CardHeader>
 
       <form onSubmit={handleSubmit}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 pt-4">
           {/* Email Field */}
           <div className="space-y-2">
-            <Label htmlFor="email" className="text-sm font-medium">
+            <Label htmlFor="email" className="text-sm font-medium text-gray-700">
               Email Address
             </Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
                 id="email"
                 type="email"
@@ -112,11 +112,11 @@ const LoginForm = ({
 
           {/* Password Field */}
           <div className="space-y-2">
-            <Label htmlFor="password" className="text-sm font-medium">
+            <Label htmlFor="password" className="text-sm font-medium text-gray-700">
               Password
             </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
@@ -135,9 +135,9 @@ const LoginForm = ({
                 disabled={isLoading}
               >
                 {showPassword ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                  <EyeOff className="h-4 w-4 text-gray-400" />
                 ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
+                  <Eye className="h-4 w-4 text-gray-400" />
                 )}
               </Button>
             </div>
@@ -153,7 +153,7 @@ const LoginForm = ({
             <Button
               type="button"
               variant="link"
-              className="text-sm text-accent hover:text-accent-glow p-0"
+              className="text-sm text-[#FF6B6B] hover:text-[#FFA07A] p-0"
               onClick={onForgotPassword}
               disabled={isLoading}
             >
@@ -165,12 +165,12 @@ const LoginForm = ({
         <CardFooter className="flex flex-col space-y-4">
           <Button
             type="submit"
-            className="btn-primary w-full"
+            className="btn-primary w-full py-5"
             disabled={isLoading}
           >
             {isLoading ? (
               <div className="flex items-center space-x-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground"></div>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                 <span>Signing in...</span>
               </div>
             ) : (
@@ -181,12 +181,12 @@ const LoginForm = ({
             )}
           </Button>
 
-          <div className="text-center text-sm text-muted-foreground">
+          <div className="text-center text-sm text-gray-400">
             Don't have an account?{' '}
             <Button
               type="button"
               variant="link"
-              className="text-accent hover:text-accent-glow p-0"
+              className="text-[#FF6B6B] hover:text-[#FFA07A] p-0"
               onClick={onSwitchToSignup}
               disabled={isLoading}
             >
